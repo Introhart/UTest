@@ -1,7 +1,7 @@
 package hart.mart.utest.presentation
 
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import hart.mart.utest.domain.City
 import org.orbitmvi.orbit.ContainerHost
@@ -11,7 +11,7 @@ internal class CityDetailsViewModel(city: City) : ViewModel(), ContainerHost<Cit
     override val container = container<City, Intent>(city)
 
     fun search() = intent {
-        val uri = Uri.parse("https://www.google.com/search").buildUpon()
+        val uri = "https://www.google.com/search".toUri().buildUpon()
             .appendQueryParameter("q", state.name)
             .build()
         postSideEffect(Intent(Intent.ACTION_VIEW, uri))

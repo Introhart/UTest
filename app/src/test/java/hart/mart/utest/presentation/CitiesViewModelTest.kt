@@ -6,14 +6,14 @@ import hart.mart.utest.data.network.configureCitiesClient
 import hart.mart.utest.domain.CitiesRepository
 import hart.mart.utest.domain.City
 import hart.mart.utest.domain.CityPage
+import hart.mart.utest.domain.LoadError
+import hart.mart.utest.domain.PageResult
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import java.io.IOException
-import java.net.UnknownHostException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -37,9 +37,9 @@ import org.orbitmvi.orbit.test.test
 @OptIn(ExperimentalCoroutinesApi::class)
 class CitiesViewModelTest {
     private val calls = mutableListOf<Pair<String, Int>>()
-    private var respond: suspend (String, Int) -> CityPage = { _, page -> result(page, 1..1, 1) }
+    private var respond: suspend (String, Int) -> PageResult = { _, page -> result(page, 1..1, 1) }
     private val repository = object : CitiesRepository {
-        override suspend fun getPage(query: String, page: Int): CityPage {
+        override suspend fun getPage(query: String, page: Int): PageResult {
             calls += query to page
             return respond(query, page)
         }
@@ -105,8 +105,8 @@ class CitiesViewModelTest {
     fun submitAndClearSkipDelayAndTrimDoesNotReload() = runTest {
         checkList { vm ->
             vm.changeQuery(" Rome ")
-            vm.submitSearch()
-            vm.submitSearch()
+            vm.submitSearch(" Rome ")
+            vm.submitSearch(" Rome ")
             vm.changeQuery("Rome")
             runCurrent()
             assertEquals(listOf("" to 1, "Rome" to 1), calls)
@@ -115,6 +115,35 @@ class CitiesViewModelTest {
             assertEquals("" to 1, calls.last())
             advanceTimeBy(301)
             assertEquals(3, calls.size)
+        }
+    }
+
+    @Test
+    fun submitBeforeFieldObserverRunsSendsLatestTextOnce() = runTest {
+        checkList { vm ->
+            vm.submitSearch(" Paris ")
+            vm.changeQuery(" Paris ")
+            runCurrent()
+            assertEquals(listOf("" to 1, "Paris" to 1), calls)
+            advanceTimeBy(301)
+            assertEquals(2, calls.size)
+            assertEquals("Paris", vm.state.query)
+        }
+    }
+
+    @Test
+    fun idIndexIsScopedToFilterAndKeepsFirstOccurrence() = runTest {
+        val city = City(1, "Paris", "FR", null, null, null)
+        respond = { query, page ->
+            val first = city.copy(name = query.ifEmpty { "Original" })
+            CityPage(listOf(first, city.copy(name = "Duplicate")), page, 20, 2)
+        }
+        checkList { vm ->
+            val original = vm.state
+            assertEquals("Original", original.cities.single().name)
+            vm.changeQuery("Paris").join()
+            assertEquals(city, vm.state.cities.single())
+            assertEquals("Original", original.cities.single().name)
         }
     }
 
@@ -138,7 +167,7 @@ class CitiesViewModelTest {
     @Test
     fun retryOnlyFailedPageAndStopOnEmptyResponse() = runTest {
         respond = { _, page ->
-            if (page == 1) result(1, 1..20) else throw IOException("Server error")
+            if (page == 1) result(1, 1..20) else LoadError.REQUEST
         }
         checkList { vm ->
             vm.loadNextPage().join()
@@ -189,7 +218,7 @@ class CitiesViewModelTest {
 
     @Test
     fun offlineRetryUsesFirstPage() = runTest {
-        respond = { _, _ -> throw UnknownHostException() }
+        respond = { _, _ -> LoadError.OFFLINE }
         checkList { vm ->
             assertEquals(LoadError.OFFLINE, vm.state.error)
             respond = { _, page -> result(page, 1..1, 1) }

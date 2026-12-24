@@ -15,6 +15,7 @@ import kotlinx.serialization.json.Json
 
 private const val HOST = "dev-dep.tools.urent.tech"
 private const val PORT = 8080
+private const val PAGE_SIZE = 20
 
 // Android's network security config restricts cleartext by host, not by port.
 private val CitiesOrigin = createClientPlugin("CitiesOrigin") {
@@ -50,7 +51,7 @@ internal class CitiesApi(private val client: HttpClient) {
         return client.get("http://$HOST:$PORT/api/cities") {
             query.trim().takeIf { it.isNotEmpty() }?.let { parameter("query", it) }
             parameter("page", page)
-            parameter("limit", 20)
+            parameter("limit", PAGE_SIZE)
         }.body()
     }
 }
