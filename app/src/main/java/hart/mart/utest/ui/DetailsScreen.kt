@@ -1,6 +1,8 @@
 package hart.mart.utest.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -27,24 +30,13 @@ import hart.mart.utest.R
 import hart.mart.utest.domain.City
 import hart.mart.utest.domain.formatPopulation
 import hart.mart.utest.presentation.CityDetailsViewModel
+import kotlinx.coroutines.flow.Flow
 
 @Composable
 internal fun DetailsScreen(viewModel: CityDetailsViewModel, onBack: () -> Unit) {
     val city by viewModel.container.stateFlow.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val owner = LocalLifecycleOwner.current
-    LaunchedEffect(viewModel, owner) {
-        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            viewModel.container.sideEffectFlow.collect { intent ->
-                try {
-                    context.startActivity(intent)
-                } catch (_: ActivityNotFoundException) {
-                    Toast.makeText(context, R.string.browser_error, Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
-    Column(Modifier.fillMaxSize()) {
+    BrowserEffects(viewModel.container.sideEffectFlow)
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Header(stringResource(R.string.city_details), onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp)) {
             CityInfo(city)
@@ -69,5 +61,26 @@ private fun InfoRow(label: String, value: String) {
     Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, style = MaterialTheme.typography.titleMedium)
         Text(value, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+internal fun BrowserEffects(effects: Flow<Intent>) {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(effects, owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            effects.collect { intent ->
+                context.openBrowser(intent)
+            }
+        }
+    }
+}
+
+internal fun Context.openBrowser(intent: Intent) {
+    try {
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, R.string.browser_error, Toast.LENGTH_SHORT).show()
     }
 }

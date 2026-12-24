@@ -19,3 +19,6 @@ internal data class CityDto(
     val lon: Double? = null,
     val pop: Long? = null,
 )
+
+@Serializable
+internal data class MapCitiesDto(val count: Int, val items: List<CityDto>)

@@ -17,4 +17,8 @@
     <string name="load_error">Не удалось загрузить города</string>
     <string name="try_again">Попробовать снова</string>
     <string name="retry">Повторить</string>
+    <string name="map_tab">Карта</string>
+    <string name="zoom_in">Приблизить</string>
+    <string name="zoom_out">Отдалить</string>
+    <string name="tiles_error">Не удалось загрузить карту</string>
 </resources>

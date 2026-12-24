@@ -6,7 +6,7 @@ internal interface CitiesRepository {
 
 internal sealed interface PageResult
 
-internal enum class LoadError : PageResult { OFFLINE, REQUEST }
+internal enum class LoadError : PageResult, MapResult { OFFLINE, REQUEST }
 
 internal data class CityPage(
     val items: List<City>,

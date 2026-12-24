@@ -1,5 +1,6 @@
 package hart.mart.utest.data.network
 
+import hart.mart.utest.domain.MapArea
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
@@ -54,4 +55,11 @@ internal class CitiesApi(private val client: HttpClient) {
             parameter("limit", PAGE_SIZE)
         }.body()
     }
+
+    suspend fun getMapCities(area: MapArea): MapCitiesDto =
+        client.get("http://$HOST:$PORT/api/cities/map") {
+            parameter("centerLat", area.latitude)
+            parameter("centerLng", area.longitude)
+            parameter("radius", area.radiusMeters)
+        }.body()
 }

@@ -6,8 +6,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -18,12 +22,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dagger.hilt.android.AndroidEntryPoint
+import hart.mart.utest.data.network.TileSource
 import hart.mart.utest.domain.City
 import hart.mart.utest.presentation.CitiesViewModel
 import hart.mart.utest.presentation.CityDetailsViewModel
+import hart.mart.utest.presentation.MapViewModel
 import hart.mart.utest.ui.CitiesScreen
+import hart.mart.utest.ui.CityTabs
 import hart.mart.utest.ui.DetailsScreen
+import hart.mart.utest.ui.map.MapScreen
 import hart.mart.utest.ui.theme.UTestTheme
+import javax.inject.Inject
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -35,6 +44,8 @@ private data class Details(val id: Long, val name: String, val country: String, 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val cities by viewModels<CitiesViewModel>()
+    private val map by viewModels<MapViewModel>()
+    @Inject internal lateinit var tiles: dagger.Lazy<TileSource>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,21 +54,32 @@ class MainActivity : ComponentActivity() {
             UTestTheme {
                 val nav = rememberNavController()
                 Surface(Modifier.fillMaxSize()) {
-                    NavHost(nav, startDestination = Cities, modifier = Modifier.safeDrawingPadding()) {
+                    NavHost(
+                        nav,
+                        startDestination = Cities,
+                        modifier = Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                        ),
+                    ) {
                         composable<Cities> {
-                            val state by cities.container.stateFlow.collectAsStateWithLifecycle()
-                            CitiesScreen(
-                                state = state,
-                                onQuery = cities::changeQuery,
-                                onSubmit = cities::submitSearch,
-                                onNext = cities::loadNextPage,
-                                onRetry = cities::retry,
-                                onSelect = { city ->
-                                    nav.navigate(Details(city.id, city.name, city.country, city.population)) {
-                                        launchSingleTop = true
-                                    }
-                                },
-                            )
+                            CityTabs(
+                                map = { MapScreen(map, tiles.get()) },
+                                onLeaveMap = { map.select(null) },
+                            ) {
+                                val state by cities.container.stateFlow.collectAsStateWithLifecycle()
+                                CitiesScreen(
+                                    state = state,
+                                    onQuery = cities::changeQuery,
+                                    onSubmit = cities::submitSearch,
+                                    onNext = cities::loadNextPage,
+                                    onRetry = cities::retry,
+                                    onSelect = { city ->
+                                        nav.navigate(Details(city.id, city.name, city.country, city.population)) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                )
+                            }
                         }
                         composable<Details> { entry ->
                             val details = viewModel<CityDetailsViewModel> {

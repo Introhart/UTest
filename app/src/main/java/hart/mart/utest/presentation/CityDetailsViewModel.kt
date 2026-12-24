@@ -11,9 +11,13 @@ internal class CityDetailsViewModel(city: City) : ViewModel(), ContainerHost<Cit
     override val container = container<City, Intent>(city)
 
     fun search() = intent {
-        val uri = "https://www.google.com/search".toUri().buildUpon()
-            .appendQueryParameter("q", state.name)
-            .build()
-        postSideEffect(Intent(Intent.ACTION_VIEW, uri))
+        postSideEffect(citySearchIntent(state.name))
     }
+}
+
+internal fun citySearchIntent(name: String): Intent {
+    val uri = "https://www.google.com/search".toUri().buildUpon()
+        .appendQueryParameter("q", name)
+        .build()
+    return Intent(Intent.ACTION_VIEW, uri)
 }
