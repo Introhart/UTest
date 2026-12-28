@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,7 +47,8 @@ internal fun CityTabs(
         showMap = toMap
     }
     BackHandler(enabled = showMap) { select(false) }
-    Column {
+    // Keep the tab bar shadow inside the app, above the system gesture area.
+    Column(Modifier.clipToBounds()) {
         Box(Modifier.weight(1f)) {
             holder.SaveableStateProvider(showMap) {
                 if (showMap) map() else Box(Modifier.statusBarsPadding()) { list() }
@@ -58,7 +60,11 @@ internal fun CityTabs(
                     val selected = showMap == isMap
                     Box(
                         Modifier.weight(1f).fillMaxHeight().selectable(
-                            selected = selected, role = Role.Tab, onClick = { select(isMap) },
+                            selected = selected,
+                            interactionSource = null,
+                            indication = null,
+                            role = Role.Tab,
+                            onClick = { select(isMap) },
                         ),
                         contentAlignment = Alignment.Center,
                     ) {
